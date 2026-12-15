@@ -1030,6 +1030,8 @@ export function handleParentDrop<T>(
   data: ParentEventData<T>,
   state: DragState<T>
 ) {
+  if (!isDragState(state)) return;
+
   sp(data.e);
 
   dropped = true;
