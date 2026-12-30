@@ -791,6 +791,7 @@ export type BaseDragState<T> = {
         parent: ParentRecord<T>;
         node: NodeRecord<T>;
         validated: boolean;
+        initialCoordinates?: { x: number; y: number };
         /**
          * True while a validated drag-handle press is in progress (cleared on
          * pointerup). Focus/blur inside the node must not undo `draggable`

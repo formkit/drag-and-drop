@@ -317,6 +317,15 @@ function handleRootPointermove(e: PointerEvent) {
   if (!isSynthDragState(state)) {
     pd(e);
 
+    const start = state.pointerDown.initialCoordinates;
+    if (
+      config.longPress &&
+      start &&
+      e.clientX === start.x &&
+      e.clientY === start.y
+    )
+      return;
+
     if (config.longPress && !state.longPress) {
       clearTimeout(state.longPressTimeout);
 
@@ -1692,6 +1701,7 @@ export function handleNodePointerdown<T>(
     parent: data.targetData.parent,
     node: data.targetData.node,
     validated: false,
+    initialCoordinates: eventCoordinates(data.e),
   };
 
   if (

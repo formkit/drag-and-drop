@@ -85,6 +85,65 @@ test.describe("Long press config (#173)", async () => {
     expect(pageErrors).toEqual([]);
   });
 
+  test("stationary pointermove events do not cancel a long press (#222)", async () => {
+    await page.goto("http://localhost:3001/sort/longpress");
+    await new Promise((r) => setTimeout(r, 1000));
+
+    await holdPointer(page, "Apple", 0);
+    await page.evaluate(async () => {
+      const el = document.getElementById("Apple")!;
+      const rect = el.getBoundingClientRect();
+      const deadline = performance.now() + 1300;
+      while (performance.now() < deadline) {
+        await new Promise((r) => setTimeout(r, 16));
+        el.dispatchEvent(new PointerEvent("pointermove", {
+          bubbles: true,
+          cancelable: true,
+          composed: true,
+          buttons: 1,
+          clientX: rect.x + rect.width / 2,
+          clientY: rect.y + rect.height / 2,
+          pointerId: 1,
+          pointerType: "touch",
+        }));
+      }
+    });
+
+    await expect(page.locator("#Apple")).toHaveClass(/long-press/);
+    await expect(page.locator("#dnd-dragged-node-clone")).toHaveCount(0);
+    await syntheticDrag(page, {
+      originEl: { id: "Apple", position: "center" },
+      destinationEl: { id: "Banana", position: "center" },
+      drop: true,
+    });
+    await expect(page.locator("#sort_values")).toHaveText(
+      "Banana Apple Orange"
+    );
+    expect(pageErrors).toEqual([]);
+  });
+
+  test("nonzero movement before the long press still cancels it", async () => {
+    await page.goto("http://localhost:3001/sort/longpress");
+    await new Promise((r) => setTimeout(r, 1000));
+
+    await holdPointer(page, "Apple", 0);
+    await syntheticDrag(page, {
+      originEl: { id: "Apple", position: "center" },
+      destinationEl: { id: "Banana", position: "center" },
+    });
+    await new Promise((r) => setTimeout(r, 1300));
+    await expect(page.locator("#Apple")).not.toHaveClass(/long-press/);
+    await syntheticDrag(page, {
+      originEl: { id: "Apple", position: "center" },
+      destinationEl: { id: "Banana", position: "center" },
+      drop: true,
+    });
+    await expect(page.locator("#sort_values")).toHaveText(
+      "Apple Banana Orange"
+    );
+    expect(pageErrors).toEqual([]);
+  });
+
   test("longPress: true still applies the class and drags after the hold", async () => {
     await page.goto("http://localhost:3001/sort/longpress");
     await new Promise((r) => setTimeout(r, 1000));
